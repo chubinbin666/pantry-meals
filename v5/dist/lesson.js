@@ -34,74 +34,97 @@ const pic=(id,k)=>{
  return typeof code==='number'?'./step-'+code+'.webp':'./dish-'+code.slice(1)+'.webp'
 }
 const detail=$('detail')
-let timer,expiry,seconds,active=-1
+const stops=[]
+function clearTimers(){stops.splice(0).forEach(fn=>fn())}
+detail.addEventListener('close',clearTimers)
+const bar=document.createElement('div')
+bar.className='recipe-bar'
+const back=detail.querySelector('.close')
+bar.innerHTML='<strong></strong><button data-go="home">首页</button>'
+bar.prepend(back)
+back.textContent='‹ 返回'
+back.setAttribute('aria-label','返回上一页')
+back.onclick=()=>detail.close()
+bar.lastChild.onclick=()=>detail.close()
+detail.prepend(bar)
+function clock(s,row){
+ let timer,expiry,seconds
+ const [minus,button,plus]=row.querySelectorAll('.timer button')
+ const badge=row.querySelector('small')
+ const label=badge.textContent
+ stops.push(stop)
 function stop(){clearInterval(timer);timer=null}
-detail.addEventListener('close',stop)
+
 const format=(n)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-function clock(s){
+
  stop()
  const m=s.match(/(\d+)(?:[–—~-](\d+))?\s*(分钟|秒)/)
  seconds=m?Number(m[1])*(m[3]==='分钟'?60:1):60
- const original=seconds,button=$('watch')
- function draw(){button.textContent=(timer?'暂停 ':'开始计时 ')+format(seconds)}
- $('less').onclick=()=>{stop();seconds=Math.max(5,seconds-(seconds<=60?5:30));draw()}
- $('more').onclick=()=>{stop();seconds+=seconds<60?5:30;draw()}
+ const original=seconds
+ function draw(){badge.textContent=timer?"剩余 "+format(seconds):label;button.textContent=(timer?'暂停 ':'开始计时 ')+format(seconds)}
+ minus.onclick=()=>{stop();seconds=Math.max(5,seconds-(seconds<=60?5:30));draw()}
+ plus.onclick=()=>{stop();seconds+=seconds<60?5:30;draw()}
  button.onclick=()=>{
   if(timer){stop();draw();return}
   if(seconds===0)seconds=original
   expiry=Date.now()+seconds*1000
   timer=setInterval(()=>{
     seconds=Math.max(0,Math.ceil((expiry-Date.now())/1000))
-    if(!seconds){stop();button.textContent='时间到 · 检查状态';return}
+    if(!seconds){stop();badge.textContent='时间到';button.textContent='时间到 · 检查状态';return}
     draw()
   },200)
   draw()
  }
  draw()
 }
-function navigate(k){
- stepIndex=k;renderGuide(false)
- $('guide').scrollIntoView({block:'start'})
-}
+
 renderGuide=()=>{
- const id=currentRecipe,r=recipes[id],steps=detailed[r.name],s=steps[stepIndex],k=stepIndex
+ clearTimers()
+ const id=currentRecipe,r=recipes[id],steps=detailed[r.name],guide=$('guide')
+ bar.querySelector('strong').textContent=r.name
+ guide.innerHTML='<div class="chapter"><h3>图文教学 · '+steps.length+' 步</h3><button>全部收起</button></div>'+steps.map((s,k)=>{
  const directions=formatStep(s[4],r).split('。').filter(Boolean)
- const guide=$('guide')
- guide.innerHTML='<div class="lesson-top"><button id="allSteps">全部步骤</button><b>'+r.name+'</b><span>'+(k+1)+' / '+steps.length+'</span></div>'+
- '<div class="lesson-tabs">'+steps.map((x,j)=>'<button aria-label="第 '+(j+1)+' 步" class="'+(k===j?'current':done.has(j)?'made':'')+'"></button>').join('')+'</div>'+
+
+ return '<details class="chapter-step" open><summary><em>0'+(k+1)+'</em><span>'+s[0]+'<small>'+s[1]+' · '+s[2]+'</small></span></summary>'+
  '<figure><img src="'+pic(id,k)+'" alt="'+s[0]+'"><figcaption>AI 操作示意</figcaption></figure>'+
- '<div class="lesson-meta">'+s[1]+'　 ·　'+s[2]+'</div><h3>'+s[0]+'</h3>'+
+
  '<ol>'+directions.map(t=>'<li>'+t+'。</li>').join('')+'</ol>'+
- '<div class="timer"><button id="less" aria-label="减少时间">−</button><button id="watch" aria-live="off"></button><button id="more" aria-label="增加时间">＋</button></div>'+
+ '<div class="timer"><button aria-label="减少时间">−</button><button aria-live="off"></button><button aria-label="增加时间">＋</button></div>'+
  '<div class="look"><b>做到什么程度？</b>'+formatStep(s[5],r)+'</div><div class="hint"><b>手法要点</b>'+techniques[id][k]+'</div><div class="hint"><b>容易出错</b>'+formatStep(s[6],r)+'</div>'+
- '<div class="lesson-nav"><button id="prev" '+(!k?'disabled':'')+'>上一步</button><button id="next">'+(k+1===steps.length?'完成这道菜':'做好了，下一步 →')+'</button></div>'
- guide.querySelectorAll('.lesson-tabs button').forEach((b,j)=>b.onclick=()=>navigate(j))
- $('allSteps').onclick=()=>$('overview').scrollIntoView()
- $('prev').onclick=()=>navigate(k-1)
- $('next').onclick=()=>{
-  done.add(k)
-  if(k<steps.length-1)return navigate(k+1)
-  stop()
-  guide.innerHTML='<h3>出锅啦，趁热享用</h3><p>库存尚未扣减。需要记账时，请核对实际用量。</p><button id="again" class="cook">重新跟做</button>'
-  $('again').onclick=()=>{done.clear();navigate(0)}
+
+ '<button class="advance">'+(k===steps.length-1?'完成这道菜':'下一步 · '+steps[k+1][0])+'</button></details>'
+ }).join('')+'<div id="finish" hidden></div>'
+ const rows=[...guide.querySelectorAll('.chapter-step')]
+ const toggle=guide.querySelector('.chapter button')
+ const sync=()=>toggle.textContent=rows.every(x=>x.open)?'全部收起':'全部展开'
+ toggle.onclick=()=>{const open=!rows.every(x=>x.open);rows.forEach(x=>x.open=open);sync()}
+ function jump(i){rows[i].open=true;rows[i].scrollIntoView({block:'start'})}
+ rows.forEach((row,k)=>{
+   row.ontoggle=sync
+   clock(steps[k][2],row)
+   row.querySelector('.advance').onclick=()=>{
+    if(k+1<rows.length)return jump(k+1)
+    const finish=$('finish')
+    if(finish.hidden){
+      clearTimers()
+      finish.hidden=false
+      finish.innerHTML='<h3>完成啦！</h3><p>库存尚未扣减，请核对实际用量。</p><button id="again">重新跟做</button>'
+      $('again').onclick=()=>{renderGuide();$('guide').scrollIntoView()}
   const items=mealLines([{id,people:app.people}])
   window.batchButtons?.($('again'),pantryRequirements(items,app.pantry),r.name)
-  guide.scrollIntoView()
- }
- clock(s[2])
+
+    }
+    finish.scrollIntoView()
+   }
+ })
 }
 const original=openRecipe
 openRecipe=id=>{
- active=id
  original(id)
- const steps=detailed[recipes[id].name],guide=$('guide')
- guide.insertAdjacentHTML('beforebegin','<section id="overview"><h3>图文教学 · '+steps.length+' 步</h3><div>'+steps.map((s,k)=>'<button><img alt="" src="'+pic(id,k)+'"><span>0'+(k+1)+'<b>'+s[0]+'</b></span></button>').join('')+'</div></section>')
- $('overview').querySelectorAll('button').forEach((b,k)=>b.onclick=()=>navigate(k))
  const start=detail.querySelector('.cook')
- start.textContent='开始图文跟做 →'
- start.onclick=()=>navigate(0)
- start.before($('overview'))
- detail.querySelector('.prep-list').open=false
+ start.textContent='查看图文教学 · '+detailed[recipes[id].name].length+' 步 ↓'
+ start.onclick=()=>$('guide').scrollIntoView()
+ detail.querySelector('.prep-list').open=true
 }
 function attach(){
  const box=$('plan').querySelector('.cols>.box:last-child')

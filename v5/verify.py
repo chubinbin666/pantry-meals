@@ -13,7 +13,7 @@ with sync_playwright() as p:
   t.click('#inspire [data-love="0"]')
   t.click('#inspire [data-open="0"]')
   t.click('#add-meal')
-  t.click('.cook');t.click('.timer button:nth-child(2)');t.click('#next');t.click('#detail .close')
+  t.click('.cook');t.locator('.timer button').nth(1).click();t.locator('.advance').first.click();t.click('#detail .close')
   go('shop');print(t.inner_text('#shop')[:65])
   go('home');t.click('#eight');t.click('text=确认并生成菜单')
   t.locator('.rail button').nth(1).click()

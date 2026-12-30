@@ -21,7 +21,7 @@ if(oldTop.contains(oldTrial))oldTop.hidden=true
 oldTrial.hidden=true
 document.querySelector('header').hidden=true
 const navHtml=mobile=>nav.slice(0,mobile?5:6).map(([k,t,ic],i)=>'<button data-go="'+k+'">'+svg(ic)+'<span>'+(mobile?['首页','菜谱','AI 配餐','厨房','采购'][i]:t)+'</span></button>').join('')
-document.body.insertAdjacentHTML('afterbegin','<aside id="side">'+logo+'<nav>'+navHtml(false)+'</nav><div class="sidefoot"><b>V5.1 · 私人预览</b><br>模拟配餐 · 仅本机保存</div></aside><nav id="bottom">'+navHtml(true)+'</nav>')
+document.body.insertAdjacentHTML('afterbegin','<aside id="side">'+logo+'<nav>'+navHtml(false)+'</nav><div class="sidefoot"><b>V5.2 · 私人预览</b><br>模拟配餐 · 仅本机保存</div></aside><nav id="bottom">'+navHtml(true)+'</nav>')
 main.insertAdjacentHTML('afterbegin','<div id="topbar"><div id="crumb"></div>'+logo+'<div class="toptools"><span>私人预览 · 模拟配餐</span><button data-go="favorites" aria-label="我的收藏">'+svg('heart')+'</button></div></div><section id="landing"><section id="hero"><div class="overline">'+svg('leaf')+' 私人厨房</div><h1>今天想吃什么？</h1><p>用现有食材，搭一顿家常饭。</p><div id="slot"></div><div class="shortcuts"><button data-go="discover">用现有食材</button><button id="two">两人晚餐</button><button id="eight">8 人家宴</button></div></section><div id="stats"></div><div class="vtitle"><h2>今日灵感</h2><button id="shuffle">'+svg('refresh')+' 换一组</button></div><div id="inspire" class="gallery"></div><div id="recent"></div></section><section id="loved"><h2>我的收藏</h2><div class="gallery" id="saved"></div></section>')
 $('slot').append(query)
 query.querySelector('button').innerHTML=svg('ai')+'<span>帮我配餐</span>'
