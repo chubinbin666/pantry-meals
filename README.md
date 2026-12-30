@@ -1,5 +1,7 @@
 # 食材刚刚好 · pantry-meals
 
+[最新 V5 私人预览与测试记录](v5/README.md) · 独立体验分支，以下保留 V4 基线。
+
 本私有仓库独立维护厨房应用。新智能体先读 [AGENTS.md](AGENTS.md)、[进度与需求](PROGRESS.md) 和[验收说明](trial/README.md)，再查本仓库分支与 PR。无需依赖旧聊天。
 
 ## 当前可用版本
