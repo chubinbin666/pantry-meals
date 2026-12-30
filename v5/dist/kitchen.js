@@ -21,7 +21,7 @@ if(oldTop.contains(oldTrial))oldTop.hidden=true
 oldTrial.hidden=true
 document.querySelector('header').hidden=true
 const navHtml=mobile=>nav.slice(0,mobile?5:6).map(([k,t,ic],i)=>'<button data-go="'+k+'">'+svg(ic)+'<span>'+(mobile?['首页','菜谱','AI 配餐','厨房','采购'][i]:t)+'</span></button>').join('')
-document.body.insertAdjacentHTML('afterbegin','<aside id="side">'+logo+'<nav>'+navHtml(false)+'</nav><div class="sidefoot"><b>V5 · 私人预览</b><br>模拟配餐 · 仅本机保存</div></aside><nav id="bottom">'+navHtml(true)+'</nav>')
+document.body.insertAdjacentHTML('afterbegin','<aside id="side">'+logo+'<nav>'+navHtml(false)+'</nav><div class="sidefoot"><b>V5.1 · 私人预览</b><br>模拟配餐 · 仅本机保存</div></aside><nav id="bottom">'+navHtml(true)+'</nav>')
 main.insertAdjacentHTML('afterbegin','<div id="topbar"><div id="crumb"></div>'+logo+'<div class="toptools"><span>私人预览 · 模拟配餐</span><button data-go="favorites" aria-label="我的收藏">'+svg('heart')+'</button></div></div><section id="landing"><section id="hero"><div class="overline">'+svg('leaf')+' 私人厨房</div><h1>今天想吃什么？</h1><p>用现有食材，搭一顿家常饭。</p><div id="slot"></div><div class="shortcuts"><button data-go="discover">用现有食材</button><button id="two">两人晚餐</button><button id="eight">8 人家宴</button></div></section><div id="stats"></div><div class="vtitle"><h2>今日灵感</h2><button id="shuffle">'+svg('refresh')+' 换一组</button></div><div id="inspire" class="gallery"></div><div id="recent"></div></section><section id="loved"><h2>我的收藏</h2><div class="gallery" id="saved"></div></section>')
 $('slot').append(query)
 query.querySelector('button').innerHTML=svg('ai')+'<span>帮我配餐</span>'
@@ -33,15 +33,21 @@ ledger.append($('resettrial'))
 $('resettrial').textContent='重置示例库存'
 const demoButton=ask.querySelector(':scope > button:last-child')
 ask.innerHTML='<h2>智能配餐</h2><p>输入人数、预算和菜数，确认口味后再排菜单。</p><div id="askSlot"></div><div class="shortcuts"><button id="pair">两人晚餐</button><button id="feast">8 人家宴</button><button id="spinach">菠菜炒鸡蛋示例</button></div>'
-ask.append(demoButton)
+if(demoButton)ask.append(demoButton)
+if(window.inWorkbench){
+ $('resettrial').hidden=$('spinach').hidden=true
+ document.querySelector('.sidefoot').textContent='工作台 · 收藏仅本次有效'
+ document.querySelector('.toptools span').textContent='工作台配餐'
+ for(const id of ['two','eight','pair','feast'])$(id).textContent+=' · 本地'
+}
 $('search').insertAdjacentHTML('afterbegin','<div class="vtitle"><h2>菜谱中心</h2><button data-go="discover">'+svg('leaf')+' 按食材找菜</button></div>')
 $('discover').insertAdjacentHTML('afterbegin','<div class="vtitle"><h2>按食材找菜</h2><button data-go="search">全部菜谱 →</button></div>')
-const order=[0,14,8,1,5,15,10,12,2,3,4,6,7,9,11,13,16]
+const order=[0,14,8,1,5,15,10,12,2,3,4,6,7,9,11,13,16,17]
 const photo=id=>'<div class="dishpic"><img alt="" src="./dish-'+id+'.webp"></div>'
 let pageName='home',offset=0
-const read=k=>{try{return JSON.parse(localStorage.getItem('v5-'+k))||[]}catch{return []}}
+const read=k=>{if(window.inWorkbench)return [];try{return JSON.parse(localStorage.getItem('v5-'+k))||[]}catch{return []}}
 let saved=read('saved'),history=read('history')
-const store=(k,v)=>{try{localStorage.setItem('v5-'+k,JSON.stringify(v))}catch{tell('无法保存到当前浏览器')}}
+const store=(k,v)=>{if(window.inWorkbench)return;try{localStorage.setItem('v5-'+k,JSON.stringify(v))}catch{tell('无法保存到当前浏览器')}}
 function cards(ids){
 return ids.map(id=>{
  const r=recipes[id],s=summary(r)
@@ -103,10 +109,17 @@ document.addEventListener('click',e=>{
 })
 $('shuffle').onclick=()=>{offset=(offset+3)%order.length;paint()}
 const submit=query.onsubmit
+let preset=false;const presetBase=window.demo;window.demo=k=>{preset=true;try{presetBase(k)}finally{preset=false}}
 query.onsubmit=e=>{
  e.preventDefault()
  const t=w.value.trim()
  if(!t){w.focus();w.placeholder='输入一道菜名，或说说几个人吃饭';return}
+ if(window.inWorkbench&&!preset&&!recipes.some(r=>r.name.includes(t))){
+  go('ai');plan.innerHTML=''
+  if(window.requestModel)window.requestModel()
+  else {panel.hidden=false;panel.textContent=$('connection').textContent}
+  panel.scrollIntoView();return
+ }
  if(!/人|预算|位|元|道菜|块钱/.test(t)){
   go('search');$('dish-search').value=t;app.query=t;renderSearch();return
  }

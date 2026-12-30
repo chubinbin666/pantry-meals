@@ -1,5 +1,5 @@
 set -e
-lab=$(node integrate.mjs "$1")
+lab=$(node integrate.mjs "$1" "${3:-}")
 node stock.test.mjs "$lab" --serve &
 pid=$!
 trap 'kill "$pid"' EXIT

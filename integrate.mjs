@@ -1,4 +1,4 @@
-import {cpSync,readFileSync,writeFileSync,mkdtempSync} from 'node:fs'
+import {existsSync,readdirSync,cpSync,readFileSync,writeFileSync,mkdtempSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {execFileSync} from 'node:child_process'
@@ -39,6 +39,26 @@ html=replace(html,'<main>',`<section id="ledger" style="max-width:1100px;margin:
 <p>找不到食材？请先在「我的厨房」添加。</p>
 <button class="primary" name="apply"></button> <button type="button" onclick="this.closest('dialog').close()">取消</button></form></dialog>
 <script type="module" src="./stock-ui.mjs"></script><main inert>`)
+if(process.argv.includes('--v5')){
+ const build=join(target,'build.mjs')
+ writeFileSync(build,replace(readFileSync(build,'utf8'),'({mjs:',"({webp:'image/webp',mjs:"))
+ const dist=new URL('./v5/dist/',import.meta.url)
+ const base=readFileSync(new URL('index.html',dist),'utf8')
+ const cut=base.indexOf("<script>\n(async()=>{\nconst key='pantry-private-v5'")
+ if(cut<0)throw Error('模拟环境边界已变更')
+ const controls=html.slice(html.indexOf('<a href="/">←'),html.indexOf('</section>',html.indexOf('<a href="/">←')))
+ html=replace(base.slice(0,cut),'<main inert>','<main inert><div style="padding:12px">'+controls+'</div>')
+ for(const [from,to] of [
+  ["button.style.display='none'","button.className='primary'"],
+  ['模拟菠菜炒鸡蛋','用工作台模型配餐'],['查看模拟菜单','确认本次发送'],
+  ['模拟菜单 ·','模型菜单 ·'],['仅在本机演示，不发送数据、不计费。','确认后将发送以下需求和库存，可能产生费用。']
+ ])html=replace(html,from,to)
+ html+='<script>window.inWorkbench=true</script><script src="./kitchen.js"></script><script src="./lesson.js"></script><script type="module" src="./stock-ui.mjs"></script><script type="module" src="./pantry-host.mjs"></script></body></html>'
+ for(const f of readdirSync(dist))if(f!=='index.html'){
+   if(existsSync(client(f)))throw Error('资源冲突 '+f)
+   cpSync(new URL(f,dist),client(f))
+ }
+}
 writeFileSync(client('pantry.html'),html)
 cpSync(new URL('./stock-ui.mjs',import.meta.url),client('stock-ui.mjs'))
 cpSync(new URL('./0001_pantry.sql',import.meta.url),join(target,'drizzle/0001_pantry.sql'))
