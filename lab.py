@@ -23,7 +23,7 @@ with sync_playwright() as p:
     return r.fulfill(json={})
    f=root/(path or 'index.html')
    if not f.is_file() or not f.resolve().is_relative_to(root.resolve()):return r.abort()
-   r.fulfill(path=f,content_type='application/javascript' if path.endswith('mjs') else 'text/css' if path.endswith('css') else 'text/html')
+   r.fulfill(path=f,content_type='application/javascript' if path.endswith('mjs') else 'text/css' if path.endswith('css') else 'application/javascript' if path.endswith('js') else 'image/webp' if path.endswith('webp') else 'text/html')
   t=b.new_page(viewport={'width':width,'height':850})
   t.set_default_timeout(3000)
   t.on('pageerror',lambda e:print('error',e))
@@ -36,7 +36,10 @@ with sync_playwright() as p:
   t.select_option('#profile','second')
   def ready():
    t.wait_for_function("!document.querySelector('main').inert")
+  def go(k,page=t):
+   if page.locator('#side').count():page.click(('#side ' if page.viewport_size['width']>900 else '#bottom ')+'[data-go='+k+']')
   def move(label,qty):
+   go('pantry')
    t.get_by_role('button',name=label,exact=True).click()
    t.select_option('[name=item]','鸡蛋')
    t.fill('[name=quantity]',str(qty))
@@ -48,7 +51,9 @@ with sync_playwright() as p:
   ready()
   assert t.evaluate('app.pantry.鸡蛋.qty')==2
   t.select_option('#profile','second')
-  t.get_by_role('button',name='用工作台模型配餐').click()
+  go('ai')
+  t.fill('#wish','两人晚餐')
+  t.click('#query button') if t.locator('#side').count() else t.get_by_role('button',name='用工作台模型配餐').click()
   assert not sent
   t.click('text=确认本次发送')
   t.wait_for_selector('text=还差 1个')
@@ -76,6 +81,7 @@ with sync_playwright() as p:
   t.get_by_label('选择鸡蛋').uncheck()
   confirm()
   assert t.evaluate('[app.pantry.菠菜.qty,app.pantry.盐.owned]')==[150,False]
+  if t.locator('#side').count():t.click('#feast');t.click('text=确认并生成菜单')
   t.evaluate('page(1)')
   batch('#plan','按缺口采购')
   t.keyboard.press('Escape')
@@ -87,6 +93,7 @@ with sync_playwright() as p:
   stale.goto('http://localhost/pantry.html')
   stale.wait_for_function("!document.querySelector('main').inert")
   move('采购入库',6)
+  go('pantry',stale)
   stale.click('[data-move=buy]')
   stale.select_option('[name=item]','鸡蛋')
   stale.fill('[name=quantity]','4')
@@ -104,6 +111,8 @@ with sync_playwright() as p:
   move('烹饪扣减',6)
   assert t.evaluate('app.pantry.鸡蛋.qty')==5
   t.keyboard.press('Escape')
+  go('ai')
+  t.fill('#wish','两人晚餐')
   t.get_by_role('button',name='用工作台模型配餐').click()
   who='B'
   t.click('text=确认本次发送')
